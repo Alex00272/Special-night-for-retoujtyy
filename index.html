@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Good Night Retouja 🌙</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; overflow:hidden; background:#010308; }
+
+body { font-family:'DM Sans',sans-serif; color:white; touch-action:none; }
+
+/* THE SKY — full viewport canvas behind everything */
+#sky {
+  position:fixed; inset:0; z-index:0;
+  display:block;
+}
+
+/* ── MOON ── */
+#moon {
+  position:fixed; z-index:2;
+  top:7%; right:10%;
+  pointer-events:none;
+}
+.moon-glow {
+  width:90px; height:90px; border-radius:50%;
+  background:radial-gradient(circle at 32% 32%, #fffdf0 0%, #e8dfc0 45%, #c8bc90 100%);
+  box-shadow:
+    0 0 30px rgba(255,248,220,.5),
+    0 0 80px rgba(255,248,220,.25),
+    0 0 180px rgba(255,248,220,.1);
+  position:relative;
+  animation:moonBreath 5s ease-in-out infinite alternate;
+}
+@keyframes moonBreath {
+  from { box-shadow:0 0 30px rgba(255,248,220,.4),0 0 80px rgba(255,248,220,.2); }
+  to   { box-shadow:0 0 60px rgba(255,248,220,.7),0 0 140px rgba(255,248,220,.35),0 0 260px rgba(255,248,220,.12); }
+}
+.moon-glow::before {
+  content:'';position:absolute;
+  width:14px;height:14px;border-radius:50%;
+  background:rgba(0,0,0,.07);
+  top:24px;left:30px;
+  box-shadow:16px 20px 0 9px rgba(0,0,0,.04),-8px 32px 0 5px rgba(0,0,0,.03);
+}
+.moon-label {
+  text-align:center;margin-top:.5rem;
+  font-size:.55rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  color:rgba(232,220,180,.45);
+}
+
+/* ── UI LAYERS ── */
+#top-ui {
+  position:fixed;top:0;left:0;right:0;z-index:10;
+  padding:1.4rem 1.5rem .6rem;
+  background:linear-gradient(to bottom,rgba(1,3,8,.9) 0%,rgba(1,3,8,.5) 60%,transparent 100%);
+  display:flex;align-items:flex-start;justify-content:space-between;
+}
+.greeting {
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.3rem,4.5vw,1.9rem);
+  font-weight:300;font-style:italic;color:white;line-height:1.1;
+}
+.greeting strong {
+  font-weight:600;
+  background:linear-gradient(135deg,#ff3d78,#ff85ab,#c8a0ff);
+  background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:nameShimmer 4s linear infinite;
+}
+@keyframes nameShimmer{to{background-position:200% center}}
+.greeting-sub {
+  font-size:.6rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  color:rgba(255,255,255,.35);margin-top:.3rem;
+}
+.top-right{text-align:right;}
+#live-time {
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.5rem,5vw,2.2rem);
+  font-weight:300;color:rgba(232,220,180,.9);letter-spacing:.04em;line-height:1;
+}
+#live-date {
+  font-size:.58rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,255,255,.3);margin-top:.2rem;
+}
+
+/* ── HINT ── */
+#hint {
+  position:fixed;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  z-index:5;text-align:center;
+  pointer-events:none;
+  animation:hintFade 1s ease 3s forwards;
+  opacity:1;
+}
+@keyframes hintFade{to{opacity:0}}
+.hint-text {
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(.85rem,2.5vw,1rem);
+  font-style:italic;color:rgba(255,255,255,.35);
+  letter-spacing:.06em;
+}
+
+/* ── STAR POPUP ── */
+#star-popup {
+  position:fixed;z-index:20;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s ease,transform .3s ease;
+  transform:translateY(8px) scale(.92);
+  max-width:230px;
+}
+#star-popup.show {
+  opacity:1;pointer-events:auto;
+  transform:translateY(0) scale(1);
+}
+.popup-card {
+  background:rgba(6,4,18,.94);
+  border:1px solid rgba(180,100,255,.25);
+  border-radius:20px;padding:1.3rem 1.5rem;
+  backdrop-filter:blur(24px);
+  box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03),0 0 40px rgba(100,50,255,.08);
+  position:relative;
+}
+.popup-card::after {
+  content:'';position:absolute;
+  bottom:-7px;left:50%;
+  width:12px;height:12px;
+  background:rgba(6,4,18,.94);
+  border-right:1px solid rgba(180,100,255,.25);
+  border-bottom:1px solid rgba(180,100,255,.25);
+  transform:translateX(-50%) rotate(45deg);
+}
+.popup-close {
+  position:absolute;top:.6rem;right:.8rem;
+  background:none;border:none;cursor:pointer;
+  font-size:.58rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(255,255,255,.2);font-family:'DM Sans',sans-serif;
+  transition:color .2s;
+}
+.popup-close:hover{color:#ff3d78;}
+.popup-icon{font-size:1.6rem;margin-bottom:.5rem;}
+.popup-type {
+  font-size:.56rem;font-weight:800;letter-spacing:.22em;text-transform:uppercase;
+  color:#a060ff;margin-bottom:.4rem;
+}
+.popup-text {
+  font-family:'Cormorant Garamond',serif;
+  font-size:1rem;font-weight:400;font-style:italic;
+  color:rgba(255,255,255,.82);line-height:1.65;
+}
+
+/* ── WISH POPUP ── */
+#wish-popup {
+  position:fixed;z-index:20;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(.85);
+  opacity:0;pointer-events:none;
+  transition:all .4s cubic-bezier(.22,1,.36,1);
+  width:290px;text-align:center;
+}
+#wish-popup.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;}
+.wish-card {
+  background:rgba(6,4,18,.96);
+  border:1px solid rgba(245,208,138,.2);
+  border-radius:24px;padding:2rem 1.8rem;
+  backdrop-filter:blur(28px);
+  box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(245,208,138,.06);
+}
+.wish-star{font-size:2.5rem;margin-bottom:.8rem;animation:starSpin 3s ease-in-out infinite;}
+@keyframes starSpin{0%,100%{transform:rotate(-12deg) scale(1)}50%{transform:rotate(12deg) scale(1.2)}}
+.wish-title {
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.4rem;font-weight:600;font-style:italic;
+  color:#f5d08a;margin-bottom:.6rem;
+}
+.wish-text {
+  font-family:'Cormorant Garamond',serif;
+  font-size:.97rem;color:rgba(255,255,255,.65);
+  line-height:1.7;font-style:italic;margin-bottom:1.2rem;
+}
+.wish-btn {
+  background:linear-gradient(135deg,#b88020,#f5d08a);
+  color:#1a0e00;border:none;
+  font-family:'DM Sans',sans-serif;
+  font-size:.75rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  padding:.6rem 1.6rem;border-radius:99px;cursor:pointer;
+  box-shadow:0 6px 20px rgba(245,208,138,.25);
+}
+
+/* ── BOTTOM MAP ── */
+#bottom-ui {
+  position:fixed;bottom:0;left:0;right:0;z-index:10;
+  padding:1rem 1.5rem 1.4rem;
+  background:linear-gradient(to top,rgba(1,3,8,.97) 0%,rgba(1,3,8,.65) 60%,transparent 100%);
+}
+.map-row {
+  display:flex;align-items:center;justify-content:center;gap:.8rem;
+  margin-bottom:.6rem;
+}
+.city-pin{display:flex;flex-direction:column;align-items:center;gap:.25rem;}
+.city-dot {
+  width:10px;height:10px;border-radius:50%;
+  background:#ff3d78;box-shadow:0 0 14px #ff3d78;
+  animation:dotPulse 2s ease-in-out infinite;
+}
+.city-dot.gold{background:#f5d08a;box-shadow:0 0 14px #f5d08a;animation-delay:.6s;}
+@keyframes dotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.5}}
+.city-lbl {
+  font-size:.58rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(255,255,255,.4);
+}
+.connector {
+  flex:1;max-width:110px;height:1px;
+  background:linear-gradient(90deg,#ff3d78,rgba(255,255,255,.15),#f5d08a);
+  position:relative;
+}
+.connector::after {
+  content:'♥';
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  font-size:.65rem;color:#ff85ab;
+  background:rgba(1,3,8,.97);padding:0 .3rem;
+  animation:heartBeat 2s ease-in-out infinite;
+}
+@keyframes heartBeat{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.5)}}
+.map-caption {
+  text-align:center;
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(.82rem,2.5vw,.95rem);
+  font-style:italic;font-weight:300;
+  color:rgba(255,255,255,.38);
+  margin-bottom:.5rem;
+}
+.map-caption span{color:#ff85ab;font-weight:400;}
+.night-quote {
+  text-align:center;
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(.88rem,2.8vw,1.05rem);
+  font-style:italic;font-weight:300;
+  color:rgba(255,255,255,.55);
+  line-height:1.5;
+}
+.night-quote span{color:#ff85ab;}
+
+/* ── DAILY NOTE BUTTON ── */
+#note-btn {
+  position:fixed;right:1rem;top:50%;transform:translateY(-50%);
+  z-index:10;
+  background:rgba(160,96,255,.1);
+  border:1px solid rgba(160,96,255,.25);
+  border-radius:99px;padding:.7rem .55rem;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  backdrop-filter:blur(10px);transition:background .2s;
+}
+#note-btn:hover{background:rgba(160,96,255,.22);}
+.nb-icon{font-size:1.2rem;}
+.nb-lbl {
+  font-size:.46rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:rgba(200,160,255,.7);writing-mode:vertical-rl;
+}
+
+/* ── DAILY NOTE MODAL ── */
+#note-modal {
+  position:fixed;inset:0;z-index:30;
+  display:flex;align-items:center;justify-content:center;
+  padding:1.5rem;
+  background:rgba(1,2,10,.6);backdrop-filter:blur(16px);
+  opacity:0;pointer-events:none;
+  transition:opacity .4s ease;
+}
+#note-modal.show{opacity:1;pointer-events:auto;}
+.note-sheet {
+  background:rgba(6,4,18,.97);
+  border:1px solid rgba(160,96,255,.2);
+  border-radius:28px;padding:2.5rem 2rem;
+  max-width:360px;width:100%;
+  text-align:center;
+  box-shadow:0 40px 100px rgba(0,0,0,.7),0 0 80px rgba(100,50,255,.08);
+  animation:sheetIn .5s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes sheetIn{from{opacity:0;transform:scale(.88) translateY(20px)}to{opacity:1;transform:none}}
+.note-kitty{width:80px;margin-bottom:1rem;filter:drop-shadow(0 0 20px rgba(255,61,120,.5));}
+.note-date {
+  font-size:.58rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;
+  color:#a060ff;margin-bottom:1rem;
+}
+.note-msg {
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.05rem;font-weight:400;font-style:italic;
+  color:rgba(255,255,255,.82);line-height:1.85;margin-bottom:1.4rem;
+}
+.note-sig{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.25);letter-spacing:.06em;}
+.note-close-btn {
+  margin-top:1.2rem;
+  background:none;border:1.5px solid rgba(160,96,255,.3);
+  color:rgba(200,160,255,.7);border-radius:99px;
+  padding:.5rem 1.6rem;
+  font-family:'DM Sans',sans-serif;font-size:.7rem;font-weight:800;
+  letter-spacing:.1em;text-transform:uppercase;cursor:pointer;
+  transition:border-color .2s,background .2s;
+}
+.note-close-btn:hover{border-color:#a060ff;background:rgba(160,96,255,.12);}
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+
+<div id="moon">
+  <div class="moon-glow"></div>
+  <div class="moon-label">tonight</div>
+</div>
+
+<div id="top-ui">
+  <div>
+    <div class="greeting">Good Night<br><strong>Retouja</strong></div>
+    <div class="greeting-sub">🌙 Tunisia &nbsp; Jendouba</div>
+  </div>
+  <div class="top-right">
+    <div id="live-time">00:00</div>
+    <div id="live-date">loading</div>
+  </div>
+</div>
+
+<div id="hint">
+  <div style="font-size:1.8rem;margin-bottom:.4rem">✨</div>
+  <div class="hint-text">tap the glowing stars to discover secrets</div>
+</div>
+
+<div id="star-popup">
+  <div class="popup-card">
+    <button class="popup-close" onclick="closePopup()">close</button>
+    <div class="popup-icon" id="popup-icon">⭐</div>
+    <div class="popup-type" id="popup-type">memory</div>
+    <div class="popup-text" id="popup-text"></div>
+  </div>
+</div>
+
+<div id="wish-popup">
+  <div class="wish-card">
+    <div class="wish-star">🌠</div>
+    <div class="wish-title">A shooting star</div>
+    <div class="wish-text" id="wish-text"></div>
+    <button class="wish-btn" onclick="closeWish()">I made my wish 🌙</button>
+  </div>
+</div>
+
+<button id="note-btn" onclick="showNote()">
+  <div class="nb-icon">💌</div>
+  <div class="nb-lbl">tonight</div>
+</button>
+
+<div id="note-modal">
+  <div class="note-sheet">
+    <img class="note-kitty" src="https://pngimg.com/uploads/hello_kitty/hello_kitty_PNG22.png" alt="HK">
+    <div class="note-date" id="note-date"></div>
+    <div class="note-msg" id="note-msg"></div>
+    <div class="note-sig">from Mahdia with every bit of love 💕</div>
+    <button class="note-close-btn" onclick="hideNote()">close 🌙</button>
+  </div>
+</div>
+
+<div id="bottom-ui">
+  <div class="map-row">
+    <div class="city-pin">
+      <div class="city-dot gold"></div>
+      <div class="city-lbl">Mahdia</div>
+    </div>
+    <div class="connector"></div>
+    <div class="city-pin">
+      <div class="city-dot"></div>
+      <div class="city-lbl">Jendouba</div>
+    </div>
+  </div>
+  <div class="map-caption">3 hours apart but under the <span>same sky</span> tonight</div>
+  <div class="night-quote">
+    somewhere in Mahdia someone is looking at these same stars<br>thinking only of <span>you</span>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   DATA
+══════════════════════════════════════ */
+const SECRETS = [
+  {type:'memory',   icon:'🌅', text:'this star is the moment I first realized you were completely different from everyone else'},
+  {type:'promise',  icon:'🗺️',  text:'this star is for the day I will drive those 3 hours just to stand in front of you'},
+  {type:'feeling',  icon:'🌸', text:'this star is what I feel every single time you say my name'},
+  {type:'love',     icon:'💕', text:'this star belongs to you Retouja I placed it here so you always have one of your own'},
+  {type:'memory',   icon:'🌙', text:'this star is for every night we talked until neither of us could keep our eyes open'},
+  {type:'promise',  icon:'🏠', text:'this star is for the home we will build together one day even if it takes time'},
+  {type:'feeling',  icon:'☀️', text:'this star is the first thing I think about every morning before I even open my eyes'},
+  {type:'love',     icon:'🎀', text:'this is the Hello Kitty star I put it here because it reminded me of you immediately'},
+  {type:'memory',   icon:'😂', text:'this star is for the times you made me laugh so hard I forgot what I was sad about'},
+  {type:'promise',  icon:'💍', text:'this star holds every promise I have ever made you quietly inside my heart'},
+  {type:'feeling',  icon:'🥺', text:'this star is how I feel when you say goodnight and the conversation goes quiet'},
+  {type:'love',     icon:'🌟', text:'this is the brightest star in my entire sky and it has always had your name on it Retoujty'},
+  {type:'memory',   icon:'💌', text:'this star is for every message photo and voice note that crossed the distance between us'},
+  {type:'promise',  icon:'✨', text:'this star is a promise that one day the distance will just be a story we tell together'},
+  {type:'feeling',  icon:'🌊', text:'this star is every moment I wished we were not 3 hours apart but right beside each other'},
+  {type:'love',     icon:'💖', text:'some stars have existed for billions of years but none of them shine the way you do'},
+  {type:'memory',   icon:'🌺', text:'this star is the exact feeling of reading your messages when I miss you the most'},
+  {type:'promise',  icon:'🎂', text:'this star is for your birthday and every birthday I want to celebrate with you from now on'},
+];
+
+const WISHES = [
+  'close your eyes Retouja and wish for something you have never said out loud',
+  'the universe paused just to listen to you tonight',
+  'whatever you just wished for I hope it comes true twice over',
+  'this shooting star crossed the whole sky just to find you',
+  'make a wish from the deepest and most honest part of your heart',
+];
+
+const NIGHT_MSGS = [
+  'tonight the moon is a little brighter because you exist somewhere under it',
+  'sleep well Retoujty the stars will watch over Jendouba until morning',
+  '3 hours away but in every dream I find you right beside me',
+  'the quietest part of my night is when I think about you and everything else disappears',
+  'you are the last thought that makes falling asleep feel like something beautiful',
+  'somewhere in Mahdia someone is counting the stars and every single one reminds him of you',
+  'close your eyes and know that you are so deeply and completely loved tonight',
+  'the distance between us is just geography but my heart has no idea it even exists',
+  'I hope your dreams are as warm as the feeling I get from talking to you',
+  'every night I look at this same sky and wonder if you can feel me thinking of you',
+  'goodnight Retouja the moon has your name written all over it tonight',
+  'rest well because the version of you that wakes up tomorrow is someone I cannot wait to talk to',
+  'the stars do not know your name yet but I have been quietly teaching them',
+  'tonight the whole sky belongs to you and only you',
+  'sleep knowing that 3 hours away someone thinks you are the most wonderful person alive',
+  'the moon rises over Jendouba and I am so grateful it gets to see you when I cannot',
+  'I would cross those 3 hours in the middle of the night just to say goodnight in person',
+  'you make even the feeling of missing someone feel like something worth having',
+  'close your eyes Retoujty you have absolutely no idea how loved you truly are',
+  'the longest distance in the world is between two people who love each other and cannot touch yet',
+  'but tonight at least we share the same sky the same stars and the same moon',
+  'goodnight from Mahdia with every piece of love I have saved up for you',
+  'wherever you are when you read this I hope you feel me right there beside you',
+  'sleep is just the universe giving us time to find each other in dreams',
+  'you are my favorite person to miss because missing you means you exist and you are mine',
+  'the stars above Jendouba shine exactly the same as the ones here and that makes everything smaller',
+  'goodnight Retouja I will be here the moment you wake up',
+  'wrap yourself in the thought that someone loves you completely and without condition tonight',
+  'even the moon makes this same journey every single night just like I would do for you',
+  'this is the last thing I want you to read before you sleep you are my everything',
+];
+
+/* ══════════════════════════════════════
+   CANVAS ENGINE
+══════════════════════════════════════ */
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+// star objects
+let bgStars = [];
+let secretStars = [];
+let shooters = [];
+
+// aurora state
+let auroraT = 0;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  buildStars();
+}
+
+function buildStars() {
+  bgStars = [];
+  secretStars = [];
+
+  // lots of background stars
+  for (let i = 0; i < 420; i++) {
+    bgStars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() < .06 ? 1.4 + Math.random() : .25 + Math.random() * .9,
+      a: .1 + Math.random() * .75,
+      da: (Math.random() - .5) * .009,
+      color: starColor(),
+    });
+  }
+
+  // secret tappable stars
+  SECRETS.forEach((sec, i) => {
+    secretStars.push({
+      x: 55 + Math.random() * (W - 110),
+      y: 70 + Math.random() * (H * .72),
+      r: 2.4 + Math.random() * 1.4,
+      a: .75 + Math.random() * .25,
+      pulseT: Math.random() * Math.PI * 2,
+      secret: sec,
+    });
+  });
+}
+
+function starColor() {
+  const r = Math.random();
+  if (r < .15) return 'rgba(180,200,255,A)';   // blue-white
+  if (r < .25) return 'rgba(255,220,180,A)';   // warm gold
+  if (r < .30) return 'rgba(255,180,180,A)';   // pink-red
+  if (r < .34) return 'rgba(200,255,200,A)';   // green-ish
+  return 'rgba(255,255,255,A)';
+}
+
+/* ── DRAW SKY GRADIENT ── */
+function drawSkyGrad() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0,    '#010308');
+  g.addColorStop(.18,  '#020510');
+  g.addColorStop(.45,  '#030818');
+  g.addColorStop(.72,  '#04080f');
+  g.addColorStop(1,    '#010205');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/* ── AURORA BOREALIS ── */
+function drawAurora() {
+  auroraT += 0.004;
+
+  // 4 aurora bands layered for depth
+  const bands = [
+    { yBase:.18, amp:80,  speed:1,    color1:'rgba(0,255,120,',  color2:'rgba(0,180,255,', alpha:.22, waves:3, thick:180 },
+    { yBase:.24, amp:60,  speed:1.4,  color1:'rgba(60,255,160,', color2:'rgba(120,60,255,',alpha:.18, waves:4, thick:140 },
+    { yBase:.14, amp:100, speed:.7,   color1:'rgba(0,220,100,',  color2:'rgba(80,0,255,',  alpha:.16, waves:2, thick:200 },
+    { yBase:.30, amp:45,  speed:1.8,  color1:'rgba(255,100,200,',color2:'rgba(0,200,255,', alpha:.12, waves:5, thick:110 },
+  ];
+
+  bands.forEach((b, bi) => {
+    ctx.save();
+
+    // build wavy path
+    ctx.beginPath();
+    const yc = H * b.yBase;
+    ctx.moveTo(0, yc);
+
+    for (let x = 0; x <= W; x += 4) {
+      let y = yc;
+      for (let w = 0; w < b.waves; w++) {
+        const freq = (w + 1) * .008 + bi * .002;
+        const phase = auroraT * b.speed * (w % 2 === 0 ? 1 : -1) + w * 1.2;
+        y += Math.sin(x * freq + phase) * (b.amp / (w + 1));
+      }
+      ctx.lineTo(x, y);
+    }
+
+    // close the ribbon shape
+    for (let x = W; x >= 0; x -= 4) {
+      let y = H * b.yBase + b.thick;
+      for (let w = 0; w < b.waves; w++) {
+        const freq = (w + 1) * .008 + bi * .002;
+        const phase = auroraT * b.speed * (w % 2 === 0 ? 1 : -1) + w * 1.2 + .5;
+        y += Math.sin(x * freq + phase) * (b.amp / (w + 1) * .6);
+      }
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+
+    // gradient fill along Y
+    const topY = H * b.yBase - b.amp;
+    const botY = H * b.yBase + b.thick + b.amp;
+    const grad = ctx.createLinearGradient(0, topY, 0, botY);
+
+    // shimmer the alpha slightly
+    const shimmer = .6 + .4 * Math.sin(auroraT * 2.5 + bi);
+    const a = b.alpha * shimmer;
+
+    grad.addColorStop(0,   b.color1 + '0)');
+    grad.addColorStop(.25, b.color1 + (a * .9).toFixed(3) + ')');
+    grad.addColorStop(.5,  b.color2 + (a * 1).toFixed(3) + ')');
+    grad.addColorStop(.78, b.color1 + (a * .6).toFixed(3) + ')');
+    grad.addColorStop(1,   b.color2 + '0)');
+
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // bright edge line at top of ribbon
+    ctx.beginPath();
+    ctx.moveTo(0, H * b.yBase);
+    for (let x = 0; x <= W; x += 4) {
+      let y = H * b.yBase;
+      for (let w = 0; w < b.waves; w++) {
+        const freq = (w + 1) * .008 + bi * .002;
+        const phase = auroraT * b.speed * (w % 2 === 0 ? 1 : -1) + w * 1.2;
+        y += Math.sin(x * freq + phase) * (b.amp / (w + 1));
+      }
+      ctx.lineTo(x, y);
+    }
+    const lineAlpha = .35 * shimmer;
+    ctx.strokeStyle = b.color1 + lineAlpha.toFixed(3) + ')';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.restore();
+  });
+
+  // vertical light rays
+  for (let i = 0; i < 8; i++) {
+    const x = (W / 8) * i + Math.sin(auroraT * .6 + i) * 40;
+    const rayH = 80 + Math.sin(auroraT + i * 1.3) * 60;
+    const yTop = H * .08 + Math.sin(auroraT * .4 + i * .7) * 30;
+    const g2 = ctx.createLinearGradient(x, yTop, x, yTop + rayH);
+    const rayA = (.08 + .06 * Math.sin(auroraT * 1.5 + i)).toFixed(3);
+    g2.addColorStop(0, `rgba(0,255,150,0)`);
+    g2.addColorStop(.3, `rgba(0,255,150,${rayA})`);
+    g2.addColorStop(.7, `rgba(100,100,255,${rayA})`);
+    g2.addColorStop(1, `rgba(100,100,255,0)`);
+    ctx.fillStyle = g2;
+    ctx.fillRect(x - 1, yTop, 2, rayH);
+  }
+}
+
+/* ── NEBULA CLOUDS ── */
+function drawNebula() {
+  const clouds = [
+    { x:.15, y:.55, rx:200, ry:80,  c:'rgba(60,0,120,', a:.08 },
+    { x:.75, y:.65, rx:180, ry:70,  c:'rgba(0,40,120,', a:.07 },
+    { x:.45, y:.45, rx:250, ry:90,  c:'rgba(80,0,80,',  a:.06 },
+    { x:.9,  y:.4,  rx:150, ry:60,  c:'rgba(0,80,100,', a:.06 },
+  ];
+  clouds.forEach(cl => {
+    const g = ctx.createRadialGradient(W*cl.x, H*cl.y, 0, W*cl.x, H*cl.y, cl.rx);
+    g.addColorStop(0, cl.c + cl.a + ')');
+    g.addColorStop(1, cl.c + '0)');
+    ctx.save();
+    ctx.scale(1, cl.ry / cl.rx);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(W * cl.x, H * cl.y / (cl.ry / cl.rx), cl.rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+/* ── BACKGROUND STARS ── */
+function drawBgStars() {
+  bgStars.forEach(s => {
+    s.a = Math.max(.05, Math.min(.9, s.a + s.da));
+    if (s.a <= .05 || s.a >= .9) s.da *= -1;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = s.color.replace('A', s.a.toFixed(2));
+    ctx.fill();
+  });
+}
+
+/* ── SECRET STARS ── */
+function drawSecretStars() {
+  secretStars.forEach(s => {
+    s.pulseT += 0.035;
+    const p = 1 + Math.sin(s.pulseT) * .4;
+    const r = s.r * p;
+
+    // outer soft glow
+    const grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r * 8);
+    grd.addColorStop(0,  `rgba(255,150,220,${(s.a * .5).toFixed(2)})`);
+    grd.addColorStop(.4, `rgba(180,100,255,${(s.a * .2).toFixed(2)})`);
+    grd.addColorStop(1,  'rgba(100,50,255,0)');
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, r * 8, 0, Math.PI * 2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+
+    // core bright
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,230,245,${s.a.toFixed(2)})`;
+    ctx.fill();
+
+    // 4-point sparkle lines
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,200,240,${(s.a * .55).toFixed(2)})`;
+    ctx.lineWidth = .7;
+    [-1,1].forEach(dx => {
+      [-1,1].forEach(dy => {
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x + dx * r * 4, s.y + dy * r * 4);
+        ctx.stroke();
+      });
+    });
+    ctx.restore();
+  });
+}
+
+/* ── SHOOTING STARS ── */
+function spawnShooter() {
+  shooters.push({
+    x: Math.random() * W * .65,
+    y: 30 + Math.random() * H * .35,
+    vx: 7 + Math.random() * 8,
+    vy: 3 + Math.random() * 5,
+    life: 0, maxLife: 40 + Math.floor(Math.random() * 30),
+    alive: true,
+  });
+}
+
+function drawShooters() {
+  shooters = shooters.filter(s => s.alive);
+  shooters.forEach(s => {
+    s.x += s.vx; s.y += s.vy; s.life++;
+    const a = 1 - s.life / s.maxLife;
+    if (s.life >= s.maxLife) { s.alive = false; return; }
+
+    ctx.save();
+    ctx.globalAlpha = a;
+
+    const g = ctx.createLinearGradient(s.x - s.vx * 10, s.y - s.vy * 10, s.x, s.y);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(.6, 'rgba(180,220,255,.6)');
+    g.addColorStop(1, 'rgba(255,255,255,1)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(s.x - s.vx * 10, s.y - s.vy * 10);
+    ctx.lineTo(s.x, s.y);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'white';
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+/* ── MAIN LOOP ── */
+function loop() {
+  ctx.clearRect(0, 0, W, H);
+  drawSkyGrad();
+  drawNebula();
+  drawAurora();
+  drawBgStars();
+  drawSecretStars();
+  drawShooters();
+  requestAnimationFrame(loop);
+}
+
+resize();
+window.addEventListener('resize', resize);
+loop();
+
+setInterval(spawnShooter, 4500 + Math.random() * 3000);
+setTimeout(spawnShooter, 1200);
+setTimeout(spawnShooter, 2800);
+
+/* ══════════════════════════════════════
+   TAP / CLICK HANDLER
+══════════════════════════════════════ */
+function handleTap(mx, my) {
+  // shooting star tap
+  const hitShooter = shooters.find(s => s.alive && Math.hypot(s.x - mx, s.y - my) < 38);
+  if (hitShooter) { hitShooter.alive = false; showWish(); return; }
+
+  // secret star tap
+  let closest = null, closestD = 9999;
+  secretStars.forEach(s => {
+    const d = Math.hypot(s.x - mx, s.y - my);
+    if (d < 32 && d < closestD) { closest = s; closestD = d; }
+  });
+  if (closest) { showPopup(closest, mx, my); return; }
+  closePopup();
+}
+
+canvas.addEventListener('click', e => handleTap(e.clientX, e.clientY));
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  handleTap(t.clientX, t.clientY);
+}, { passive: false });
+
+/* ══════════════════════════════════════
+   POPUP
+══════════════════════════════════════ */
+function showPopup(star, cx, cy) {
+  const p = document.getElementById('star-popup');
+  document.getElementById('popup-icon').textContent = star.secret.icon;
+  document.getElementById('popup-type').textContent = star.secret.type;
+  document.getElementById('popup-text').textContent = star.secret.text;
+
+  let left = cx - 115, top = cy - 170;
+  if (left < 10) left = 10;
+  if (left + 240 > W) left = W - 245;
+  if (top < 90) top = cy + 30;
+  if (top + 160 > H) top = H - 170;
+
+  p.style.left = left + 'px';
+  p.style.top  = top  + 'px';
+  p.classList.add('show');
+  closeWish();
+}
+function closePopup() {
+  document.getElementById('star-popup').classList.remove('show');
+}
+
+/* ══════════════════════════════════════
+   WISH
+══════════════════════════════════════ */
+function showWish() {
+  document.getElementById('wish-text').textContent = WISHES[Math.floor(Math.random() * WISHES.length)];
+  document.getElementById('wish-popup').classList.add('show');
+  closePopup();
+}
+function closeWish() {
+  document.getElementById('wish-popup').classList.remove('show');
+}
+
+/* ══════════════════════════════════════
+   DAILY NOTE
+══════════════════════════════════════ */
+function getDayOfYear() {
+  const n = new Date();
+  return Math.floor((n - new Date(n.getFullYear(), 0, 0)) / 86400000);
+}
+function showNote() {
+  const n = new Date();
+  const mo = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('note-date').textContent =
+    mo[n.getMonth()] + ' ' + n.getDate() + ' at ' +
+    String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('note-msg').textContent = NIGHT_MSGS[getDayOfYear() % NIGHT_MSGS.length];
+  document.getElementById('note-modal').classList.add('show');
+  closePopup(); closeWish();
+}
+function hideNote() { document.getElementById('note-modal').classList.remove('show'); }
+
+setTimeout(() => {
+  if (!sessionStorage.getItem('ns')) { showNote(); sessionStorage.setItem('ns','1'); }
+}, 4000);
+
+/* ══════════════════════════════════════
+   CLOCK
+══════════════════════════════════════ */
+function tick() {
+  const n = new Date();
+  document.getElementById('live-time').textContent =
+    String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+  const D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('live-date').textContent = D[n.getDay()] + ' ' + M[n.getMonth()] + ' ' + n.getDate();
+}
+tick(); setInterval(tick, 1000);
+
+document.querySelectorAll('img').forEach(i => i.addEventListener('error', () => i.style.opacity = '0'));
+</script>
+</body>
+</html>
